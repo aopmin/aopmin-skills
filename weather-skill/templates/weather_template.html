@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天气预报</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --accent-color: #667eea;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-30px, -30px) rotate(5deg); }
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .weather-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+
+        .city-name {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .city-id {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .forecast-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .forecast-item {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 15px 10px;
+            border-radius: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .forecast-item:hover {
+            background: linear-gradient(135deg, #edf2f7 0%, #e2e8f0 100%);
+            transform: translateY(-3px);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .forecast-date {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .forecast-condition {
+            font-size: 1.1em;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .forecast-temp {
+            font-size: 0.95em;
+            color: var(--accent-color);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .forecast-info {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .weather-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .forecast-item {
+            animation: fadeInUp 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="weather-card">
+            <div class="header">
+                <h1 class="city-name" id="city-name">城市名称</h1>
+                <p class="city-id" id="city-id">城市编码: ---</p>
+            </div>
+
+            <div class="forecast-container" id="forecast-container">
+                <!-- 天气预报卡片将由Python脚本动态填充 -->
+            </div>
+
+            <div class="footer">
+                天气预报信息查询
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 天气状况映射
+        const conditionMap = {
+            "100": "晴",
+            "101": "多云",
+            "102": "少云",
+            "103": "晴间多云",
+            "104": "阴",
+            "300": "阵雨",
+            "301": "强阵雨",
+            "302": "雷阵雨",
+            "303": "强雷阵雨",
+            "304": "雷阵雨伴有冰雹",
+            "305": "小雨",
+            "306": "中雨",
+            "307": "大雨",
+            "308": "暴雨",
+            "309": "大暴雨",
+            "310": "特大暴雨",
+            "400": "小雪",
+            "401": "中雪",
+            "402": "大雪",
+            "403": "暴雪",
+            "500": "薄雾",
+            "501": "雾",
+            "502": "霾",
+            "900": "未知"
+        };
+
+        // 格式化时间戳
+        function formatTimestamp(timestampMs) {
+            const date = new Date(timestampMs);
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        }
+
+        // 获取天气描述
+        function getConditionDesc(code) {
+            return conditionMap[String(code)] || "未知";
+        }
+    </script>
+</body>
+</html>
